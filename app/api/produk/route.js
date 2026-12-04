@@ -7,6 +7,59 @@ import { createProdukSchema } from "@/lib/produk";
 import cloudinary from "@/lib/cloudinary";
 
 // ==========================================
+// CORS CONFIGURATION
+// ==========================================
+const allowedOrigins = [
+  "http://localhost:8081",
+  "http://127.0.0.1:8081",
+  "http://localhost:19006",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean),
+];
+
+function getCorsHeaders(request) {
+  const origin = request.headers.get("origin");
+
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+
+  if (origin && allowedOrigins.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+
+  return headers;
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
+
+// ==========================================
+// HELPER: RESPONSE JSON
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return NextResponse.json(data, {
+    ...options,
+    headers: {
+      ...getCorsHeaders(request),
+      ...options.headers,
+    },
+  });
+}
+
+// ==========================================
 // HELPER: UPLOAD FOTO CLOUDINARY
 // ==========================================
 async function uploadFoto(foto) {
@@ -55,7 +108,7 @@ export async function GET(request) {
       },
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "GET Success",
       data: produk,
@@ -63,7 +116,8 @@ export async function GET(request) {
   } catch (error) {
     console.error("GET PRODUK ERROR:", error);
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal mengambil data produk",
@@ -94,11 +148,12 @@ export async function POST(request) {
       stok: Number(formData.get("stok")),
     };
 
-    // 3. Validasi Valibot sebelum upload
+    // 3. Validasi Valibot
     const validasi = v.safeParse(createProdukSchema, body);
 
     if (!validasi.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(validasi.issues).nested,
@@ -127,7 +182,8 @@ export async function POST(request) {
       data: dataProduk,
     });
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: true,
         message: "Produk berhasil ditambahkan",
@@ -138,7 +194,7 @@ export async function POST(request) {
   } catch (error) {
     console.error("POST PRODUK ERROR:", error);
 
-    // Bersihkan foto jika upload berhasil tetapi penyimpanan gagal
+    // Bersihkan foto jika penyimpanan gagal
     if (publicId) {
       try {
         await cloudinary.uploader.destroy(publicId);
@@ -147,7 +203,8 @@ export async function POST(request) {
       }
     }
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: error.message || "Gagal menambahkan produk",
