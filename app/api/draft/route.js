@@ -2,6 +2,28 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// ==========================================
+// HELPER RESPONSE JSON + CORS
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
 // Menghitung batas tanggal berdasarkan WIB (UTC+7)
 function getBatasTanggalWIB() {
   const now = new Date();
@@ -20,8 +42,10 @@ function getBatasTanggalWIB() {
   return { start, end };
 }
 
-// GET: Menampilkan semua Draft aktif
-export async function GET() {
+// ==========================================
+// GET: MENAMPILKAN SEMUA DRAFT AKTIF
+// ==========================================
+export async function GET(request) {
   try {
     const drafts = await prisma.draftPesanan.findMany({
       where: {
@@ -52,14 +76,15 @@ export async function GET() {
       ),
     }));
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       data: hasil,
     });
   } catch (error) {
     console.error("GET DRAFT ERROR:", error);
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal mengambil data Draft.",
@@ -69,7 +94,9 @@ export async function GET() {
   }
 }
 
-// POST: Menambahkan produk ke Draft
+// ==========================================
+// POST: MENAMBAHKAN PRODUK KE DRAFT
+// ==========================================
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -88,7 +115,8 @@ export async function POST(request) {
       !Number.isSafeInteger(jumlah) ||
       jumlah < 1
     ) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Data Draft tidak valid.",
@@ -164,8 +192,7 @@ export async function POST(request) {
           });
         }
 
-        // Hitung seluruh jumlah produk/varian di semua Draft aktif.
-        // Perhitungan mencakup tanggal berbeda dan harga berbeda.
+        // Hitung seluruh jumlah produk/varian di semua Draft aktif
         const jumlahLama = await tx.itemDraft.aggregate({
           where: {
             produkId,
@@ -193,8 +220,8 @@ export async function POST(request) {
         // Batas tanggal berdasarkan WIB
         const { start, end } = getBatasTanggalWIB();
 
-        // Cari item yang sama:
-        // Draft, produk, varian, harga, dan tanggal WIB
+        // Cari item yang sama berdasarkan Draft, produk, varian,
+        // harga, dan tanggal WIB
         const itemLama = await tx.itemDraft.findFirst({
           where: {
             draftId: draft.id,
@@ -256,7 +283,8 @@ export async function POST(request) {
       }
     );
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: true,
         message: "Produk berhasil ditambahkan ke Draft.",
@@ -268,7 +296,8 @@ export async function POST(request) {
     console.error("POST DRAFT ERROR:", error);
 
     if (error.code === "P2034") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message:
@@ -281,7 +310,8 @@ export async function POST(request) {
     if (error.message.startsWith("STOK_TIDAK_CUKUP:")) {
       const [, stok, total] = error.message.split(":");
 
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: `Stok tidak mencukupi. Stok tersedia: ${stok}, sedangkan total permintaan Draft: ${total}.`,
@@ -307,7 +337,8 @@ export async function POST(request) {
 
     const known = errors[error.message];
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: known?.[0] || "Gagal menambahkan produk ke Draft.",

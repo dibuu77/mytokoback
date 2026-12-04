@@ -2,7 +2,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-// GET: Ambil nota pembelian
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// ==========================================
+// HELPER: RESPONSE JSON + CORS
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
+// ==========================================
+// GET: AMBIL NOTA PEMBELIAN
+// ==========================================
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -31,21 +55,27 @@ export async function GET(request) {
       },
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       data,
     });
   } catch (error) {
     console.error("GET Nota:", error);
 
-    return NextResponse.json(
-      { success: false, message: "Gagal mengambil data nota" },
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        message: "Gagal mengambil data nota",
+      },
       { status: 500 }
     );
   }
 }
 
-// POST: Tambah nota dan stok pembelian
+// ==========================================
+// POST: TAMBAH NOTA DAN STOK PEMBELIAN
+// ==========================================
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -59,6 +89,7 @@ export async function POST(request) {
       fotonota,
     } = body;
 
+    // Validasi data wajib
     if (
       !produkId ||
       !buyyer?.trim() ||
@@ -66,8 +97,12 @@ export async function POST(request) {
       jumlahbeli === null ||
       !tanggal
     ) {
-      return NextResponse.json(
-        { success: false, message: "Lengkapi semua data wajib" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Lengkapi semua data wajib",
+        },
         { status: 400 }
       );
     }
@@ -76,20 +111,31 @@ export async function POST(request) {
     const tanggalNota = new Date(tanggal);
     const idVarian = varianId?.trim() || null;
 
+    // Validasi jumlah pembelian
     if (!Number.isSafeInteger(jumlah) || jumlah < 1) {
-      return NextResponse.json(
-        { success: false, message: "Jumlah pembelian minimal 1" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Jumlah pembelian minimal 1",
+        },
         { status: 400 }
       );
     }
 
+    // Validasi tanggal
     if (Number.isNaN(tanggalNota.getTime())) {
-      return NextResponse.json(
-        { success: false, message: "Tanggal tidak valid" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Tanggal tidak valid",
+        },
         { status: 400 }
       );
     }
 
+    // Transaksi database
     const hasil = await prisma.$transaction(async (tx) => {
       const produk = await tx.produk.findUnique({
         where: { id: produkId },
@@ -169,7 +215,8 @@ export async function POST(request) {
       };
     });
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: true,
         message: "Nota berhasil ditambahkan dan stok diperbarui",
@@ -182,21 +229,33 @@ export async function POST(request) {
     console.error("POST Nota:", error);
 
     if (error.message === "PRODUK_NOT_FOUND") {
-      return NextResponse.json(
-        { success: false, message: "Produk tidak ditemukan" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Produk tidak ditemukan",
+        },
         { status: 404 }
       );
     }
 
     if (error.message === "VARIAN_NOT_FOUND") {
-      return NextResponse.json(
-        { success: false, message: "Varian tidak ditemukan pada produk tersebut" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Varian tidak ditemukan pada produk tersebut",
+        },
         { status: 404 }
       );
     }
 
-    return NextResponse.json(
-      { success: false, message: "Gagal menambahkan nota pembelian" },
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        message: "Gagal menambahkan nota pembelian",
+      },
       { status: 500 }
     );
   }

@@ -2,7 +2,31 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
-// GET: Detail Draft berdasarkan ID
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// ==========================================
+// HELPER RESPONSE JSON + CORS
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
+// ==========================================
+// GET: DETAIL DRAFT BERDASARKAN ID
+// ==========================================
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
@@ -23,7 +47,8 @@ export async function GET(request, { params }) {
     });
 
     if (!draft || draft.status !== "DRAFT") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Draft tidak ditemukan.",
@@ -38,7 +63,7 @@ export async function GET(request, { params }) {
       0
     );
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       data: {
         ...draft,
@@ -48,7 +73,8 @@ export async function GET(request, { params }) {
   } catch (error) {
     console.error("GET DETAIL DRAFT ERROR:", error);
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal mengambil detail Draft.",
@@ -58,7 +84,9 @@ export async function GET(request, { params }) {
   }
 }
 
-// PATCH: Mengubah jumlah produk dalam Draft
+// ==========================================
+// PATCH: MENGUBAH JUMLAH PRODUK DALAM DRAFT
+// ==========================================
 export async function PATCH(request, { params }) {
   try {
     const { id } = await params;
@@ -70,7 +98,8 @@ export async function PATCH(request, { params }) {
       !Number.isSafeInteger(jumlah) ||
       jumlah < 1
     ) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Jumlah tidak valid.",
@@ -205,7 +234,7 @@ export async function PATCH(request, { params }) {
       }
     );
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Jumlah produk berhasil diubah.",
       data: hasil,
@@ -214,7 +243,8 @@ export async function PATCH(request, { params }) {
     console.error("PATCH DETAIL DRAFT ERROR:", error);
 
     if (error.code === "P2034") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message:
@@ -245,7 +275,8 @@ export async function PATCH(request, { params }) {
 
     const knownError = errors[error.message];
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: knownError?.message || error.message,
@@ -255,7 +286,9 @@ export async function PATCH(request, { params }) {
   }
 }
 
-// DELETE: Menghapus produk dari Draft
+// ==========================================
+// DELETE: MENGHAPUS PRODUK DARI DRAFT
+// ==========================================
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
@@ -263,7 +296,8 @@ export async function DELETE(request, { params }) {
     const itemId = searchParams.get("itemId");
 
     if (!itemId) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "ID produk wajib diisi.",
@@ -330,7 +364,7 @@ export async function DELETE(request, { params }) {
       }
     );
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Produk berhasil dihapus dari Draft.",
     });
@@ -338,7 +372,8 @@ export async function DELETE(request, { params }) {
     console.error("DELETE DETAIL DRAFT ERROR:", error);
 
     if (error.code === "P2034") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message:
@@ -361,7 +396,8 @@ export async function DELETE(request, { params }) {
 
     const knownError = errors[error.message];
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: knownError?.message || error.message,

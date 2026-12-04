@@ -12,6 +12,28 @@ import {
   updateProdukPATCHSchema,
 } from "@/lib/produk";
 
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// ==========================================
+// HELPER: RESPONSE JSON + CORS
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
 // ==========================================
 // HELPER: VALIDASI ID
 // ==========================================
@@ -28,7 +50,6 @@ async function ambilData(request) {
 
   if (contentType.includes("multipart/form-data")) {
     const formData = await request.formData();
-
     const body = {};
 
     const fields = [
@@ -76,7 +97,7 @@ async function uploadFoto(foto, folder = "mytoko") {
     return null;
   }
 
-  if (!foto.type.startsWith("image/")) {
+  if (!foto.type?.startsWith("image/")) {
     throw new Error("File harus berupa gambar");
   }
 
@@ -100,16 +121,17 @@ async function uploadFoto(foto, folder = "mytoko") {
 }
 
 // ==========================================
-// HELPER: ERROR PRISMA
+// HELPER: ERROR PRISMA + CORS
 // ==========================================
-function errorResponse(error) {
+function errorResponse(request, error) {
   console.error("API PRODUK ERROR:", error);
 
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === "P2025"
   ) {
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       { success: false, message: "Produk tidak ditemukan" },
       { status: 404 }
     );
@@ -119,14 +141,19 @@ function errorResponse(error) {
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === "P2002"
   ) {
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       { success: false, message: "Nama produk sudah digunakan" },
       { status: 409 }
     );
   }
 
-  return NextResponse.json(
-    { success: false, message: error.message || "Terjadi kesalahan server" },
+  return jsonResponse(
+    request,
+    {
+      success: false,
+      message: error.message || "Terjadi kesalahan server",
+    },
     { status: 500 }
   );
 }
@@ -139,7 +166,8 @@ export async function GET(request, { params }) {
     const idValidation = await validasiId(params);
 
     if (!idValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(idValidation.issues).nested,
@@ -158,18 +186,19 @@ export async function GET(request, { params }) {
     });
 
     if (!produk) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         { success: false, message: "Produk tidak ditemukan" },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       data: produk,
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(request, error);
   }
 }
 
@@ -182,7 +211,8 @@ export async function POST(request, { params }) {
     const idValidation = await validasiId(params);
 
     if (!idValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(idValidation.issues).nested,
@@ -201,7 +231,8 @@ export async function POST(request, { params }) {
     });
 
     if (!produk || !produk.isAktif) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Produk tidak ditemukan atau sudah dinonaktifkan",
@@ -218,7 +249,8 @@ export async function POST(request, { params }) {
       body.nama.trim().length < 3 ||
       body.nama.trim().length > 50
     ) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Nama varian harus 3-50 karakter",
@@ -229,7 +261,8 @@ export async function POST(request, { params }) {
 
     // Validasi harga varian
     if (!Number.isInteger(body.harga) || body.harga < 1) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Harga varian harus bilangan bulat lebih dari 0",
@@ -240,7 +273,8 @@ export async function POST(request, { params }) {
 
     // Validasi stok varian
     if (!Number.isInteger(body.stok) || body.stok < 0) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Stok varian harus bilangan bulat minimal 0",
@@ -263,7 +297,8 @@ export async function POST(request, { params }) {
       },
     });
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: true,
         message: "Varian berhasil ditambahkan",
@@ -272,7 +307,7 @@ export async function POST(request, { params }) {
       { status: 201 }
     );
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(request, error);
   }
 }
 
@@ -284,7 +319,8 @@ export async function PUT(request, { params }) {
     const idValidation = await validasiId(params);
 
     if (!idValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(idValidation.issues).nested,
@@ -298,7 +334,8 @@ export async function PUT(request, { params }) {
     const bodyValidation = v.safeParse(updateProdukPUTSchema, body);
 
     if (!bodyValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(bodyValidation.issues).nested,
@@ -319,13 +356,13 @@ export async function PUT(request, { params }) {
       data,
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Produk berhasil diperbarui",
       data: updatedProduk,
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(request, error);
   }
 }
 
@@ -337,7 +374,8 @@ export async function PATCH(request, { params }) {
     const idValidation = await validasiId(params);
 
     if (!idValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(idValidation.issues).nested,
@@ -349,8 +387,12 @@ export async function PATCH(request, { params }) {
     const { body, foto } = await ambilData(request);
 
     if (Object.keys(body).length === 0 && !foto) {
-      return NextResponse.json(
-        { success: false, message: "Tidak ada data yang diperbarui" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Tidak ada data yang diperbarui",
+        },
         { status: 400 }
       );
     }
@@ -358,7 +400,8 @@ export async function PATCH(request, { params }) {
     const bodyValidation = v.safeParse(updateProdukPATCHSchema, body);
 
     if (!bodyValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(bodyValidation.issues).nested,
@@ -379,13 +422,13 @@ export async function PATCH(request, { params }) {
       data,
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Produk berhasil diperbarui",
       data: updatedProduk,
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(request, error);
   }
 }
 
@@ -397,7 +440,8 @@ export async function DELETE(request, { params }) {
     const idValidation = await validasiId(params);
 
     if (!idValidation.success) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           errors: v.flatten(idValidation.issues).nested,
@@ -411,7 +455,8 @@ export async function DELETE(request, { params }) {
     });
 
     if (!produk || !produk.isAktif) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         { success: false, message: "Produk tidak ditemukan" },
         { status: 404 }
       );
@@ -424,11 +469,11 @@ export async function DELETE(request, { params }) {
       },
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Produk berhasil dinonaktifkan",
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(request, error);
   }
 }

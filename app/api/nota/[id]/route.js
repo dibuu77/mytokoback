@@ -2,6 +2,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// Helper response JSON + CORS
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// OPTIONS: CORS preflight
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
 // DELETE: Hapus nota
 export async function DELETE(request, { params }) {
   try {
@@ -11,7 +29,7 @@ export async function DELETE(request, { params }) {
       where: { id },
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Nota berhasil dihapus",
     });
@@ -19,14 +37,22 @@ export async function DELETE(request, { params }) {
     console.error("DELETE Nota:", error);
 
     if (error.code === "P2025") {
-      return NextResponse.json(
-        { success: false, message: "Nota tidak ditemukan" },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Nota tidak ditemukan",
+        },
         { status: 404 }
       );
     }
 
-    return NextResponse.json(
-      { success: false, message: "Gagal menghapus nota" },
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        message: "Gagal menghapus nota",
+      },
       { status: 500 }
     );
   }

@@ -2,7 +2,26 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
-export async function GET() {
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// Helper response JSON + CORS
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// OPTIONS: CORS preflight
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
+// GET: Ambil riwayat sesi kasir
+export async function GET(request) {
   try {
     const sesi = await prisma.sesiKasir.findMany({
       orderBy: {
@@ -80,14 +99,15 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       data,
     });
   } catch (error) {
     console.error("GET RIWAYAT KASIR ERROR:", error);
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal mengambil riwayat kasir.",

@@ -3,6 +3,28 @@ import prisma from "@/lib/prisma";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// ==========================================
+// HELPER: RESPONSE JSON + CORS
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
 const detailInclude = {
   detailItems: {
     include: {
@@ -51,6 +73,7 @@ async function ambilSesiKasirAktif(tx) {
   });
 
   if (!sesi) throw new Error("KASIR_BELUM_DIBUKA");
+
   return sesi;
 }
 
@@ -139,9 +162,10 @@ async function simpanPenjualan(tx, {
   });
 }
 
-
-// GET: Transaksi dan ringkasan sesi kasir aktif
-export async function GET() {
+// ==========================================
+// GET: TRANSAKSI DAN RINGKASAN SESI KASIR
+// ==========================================
+export async function GET(request) {
   try {
     const sesiAktif = await prisma.sesiKasir.findFirst({
       where: { status: "BUKA" },
@@ -172,7 +196,7 @@ export async function GET() {
         : Promise.resolve({ _sum: { total: null } }),
     ]);
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       totalTransaksi,
       totalPenjualan: aggregate._sum.total || 0,
@@ -181,15 +205,20 @@ export async function GET() {
   } catch (error) {
     console.error("GET PENJUALAN ERROR:", error);
 
-    return NextResponse.json(
-      { success: false, message: "Gagal mengambil riwayat penjualan." },
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        message: "Gagal mengambil riwayat penjualan.",
+      },
       { status: 500 }
     );
   }
 }
 
-
-// POST: Checkout Draft atau transaksi langsung
+// ==========================================
+// POST: CHECKOUT DRAFT ATAU TRANSAKSI LANGSUNG
+// ==========================================
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -204,8 +233,12 @@ export async function POST(request) {
     } = body;
 
     if (!validasiNominal(uangDiterima)) {
-      return NextResponse.json(
-        { success: false, message: "Nominal uang diterima tidak valid." },
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          message: "Nominal uang diterima tidak valid.",
+        },
         { status: 400 }
       );
     }
@@ -214,7 +247,7 @@ export async function POST(request) {
       async (tx) => {
         const sesi = await ambilSesiKasirAktif(tx);
 
-        // JALUR 1: Checkout item Draft
+        // JALUR 1: CHECKOUT ITEM DRAFT
         if (draftId) {
           if (!Array.isArray(itemIds) || itemIds.length === 0) {
             throw new Error("ITEM_DRAFT_BELUM_DIPILIH");
@@ -283,7 +316,7 @@ export async function POST(request) {
           return pesanan;
         }
 
-        // JALUR 2: Transaksi langsung dari Detail Produk
+        // JALUR 2: TRANSAKSI LANGSUNG DARI DETAIL PRODUK
         if (!produkId) {
           throw new Error("DATA_TRANSAKSI_TIDAK_LENGKAP");
         }
@@ -344,7 +377,8 @@ export async function POST(request) {
       { isolationLevel: "Serializable" }
     );
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: true,
         message: "Pembayaran berhasil.",
@@ -356,7 +390,8 @@ export async function POST(request) {
     console.error("POST PENJUALAN ERROR:", error);
 
     if (error.code === "P2034") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Transaksi mengalami konflik. Silakan coba kembali.",
@@ -397,7 +432,8 @@ export async function POST(request) {
     if (error.message.startsWith("STOK_TIDAK_CUKUP:")) {
       const nama = error.message.split(":").slice(1).join(":");
 
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: `Stok ${nama} tidak mencukupi.`,
@@ -408,7 +444,8 @@ export async function POST(request) {
 
     const known = errors[error.message];
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: known?.[0] || "Pembayaran gagal.",

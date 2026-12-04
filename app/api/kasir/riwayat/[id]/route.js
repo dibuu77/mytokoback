@@ -2,6 +2,25 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// Helper response JSON + CORS
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// OPTIONS: CORS preflight
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
+// GET: Ambil detail riwayat kasir
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
@@ -39,7 +58,8 @@ export async function GET(request, { params }) {
     });
 
     if (!sesi) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Riwayat kasir tidak ditemukan.",
@@ -73,7 +93,7 @@ export async function GET(request, { params }) {
           )
         : null;
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       data: {
         id: sesi.id,
@@ -92,7 +112,8 @@ export async function GET(request, { params }) {
   } catch (error) {
     console.error("GET DETAIL RIWAYAT KASIR ERROR:", error);
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal mengambil detail riwayat kasir.",

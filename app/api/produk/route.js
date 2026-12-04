@@ -5,59 +5,26 @@ import * as v from "valibot";
 import { prisma } from "@/lib/prisma";
 import { createProdukSchema } from "@/lib/produk";
 import cloudinary from "@/lib/cloudinary";
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
 
 // ==========================================
-// CORS CONFIGURATION
+// HELPER: RESPONSE DENGAN CORS
 // ==========================================
-const allowedOrigins = [
-  "http://localhost:8081",
-  "http://127.0.0.1:8081",
-  "http://localhost:19006",
-  "https://mytokofront.vercel.app",
-  ...(process.env.FRONTEND_URL || "")
-    .split(",")
-    .map((url) => url.trim().replace(/\/$/, ""))
-    .filter(Boolean),
-];
-
-function getCorsHeaders(request) {
-  const origin = request.headers.get("origin");
-
-  const headers = {
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Max-Age": "86400",
-    "Vary": "Origin",
-  };
-
-  if (origin && allowedOrigins.includes(origin)) {
-    headers["Access-Control-Allow-Origin"] = origin;
-  }
-
-  return headers;
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
 }
 
 // ==========================================
 // OPTIONS: CORS PREFLIGHT
 // ==========================================
 export async function OPTIONS(request) {
-  return new NextResponse(null, {
-    status: 204,
-    headers: getCorsHeaders(request),
-  });
-}
-
-// ==========================================
-// HELPER: RESPONSE JSON
-// ==========================================
-function jsonResponse(request, data, options = {}) {
-  return NextResponse.json(data, {
-    ...options,
-    headers: {
-      ...getCorsHeaders(request),
-      ...options.headers,
-    },
-  });
+  return corsOptionsResponse(request);
 }
 
 // ==========================================
@@ -72,7 +39,7 @@ async function uploadFoto(foto) {
     return null;
   }
 
-  if (!foto.type.startsWith("image/")) {
+  if (!foto.type?.startsWith("image/")) {
     throw new Error("File harus berupa gambar");
   }
 
@@ -83,7 +50,7 @@ async function uploadFoto(foto) {
 
   const buffer = Buffer.from(await foto.arrayBuffer());
 
-  const hasil = await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       { folder: "mytoko" },
       (error, result) => {
@@ -94,8 +61,6 @@ async function uploadFoto(foto) {
 
     stream.end(buffer);
   });
-
-  return hasil;
 }
 
 // ==========================================
@@ -137,7 +102,6 @@ export async function POST(request) {
   try {
     // 1. Ambil FormData
     const formData = await request.formData();
-
     const foto = formData.get("foto");
 
     // 2. Ambil data produk
@@ -168,6 +132,10 @@ export async function POST(request) {
 
     if (foto && typeof foto !== "string") {
       const upload = await uploadFoto(foto);
+
+      if (!upload) {
+        throw new Error("Gagal mengunggah foto");
+      }
 
       fotoUrl = upload.secure_url;
       publicId = upload.public_id;
@@ -200,7 +168,10 @@ export async function POST(request) {
       try {
         await cloudinary.uploader.destroy(publicId);
       } catch (cleanupError) {
-        console.error("CLOUDINARY CLEANUP ERROR:", cleanupError);
+        console.error(
+          "CLOUDINARY CLEANUP ERROR:",
+          cleanupError
+        );
       }
     }
 

@@ -2,6 +2,28 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+import {
+  withCors,
+  corsOptionsResponse,
+} from "@/lib/cors";
+
+// ==========================================
+// HELPER RESPONSE JSON + CORS
+// ==========================================
+function jsonResponse(request, data, options = {}) {
+  return withCors(
+    request,
+    NextResponse.json(data, options)
+  );
+}
+
+// ==========================================
+// OPTIONS: CORS PREFLIGHT
+// ==========================================
+export async function OPTIONS(request) {
+  return corsOptionsResponse(request);
+}
+
 function validasiNominal(value) {
   if (
     (typeof value !== "number" && typeof value !== "string") ||
@@ -19,8 +41,10 @@ function validasiNominal(value) {
   return nominal;
 }
 
-// GET: Cek sesi aktif atau sesi terakhir
-export async function GET() {
+// ==========================================
+// GET: CEK SESI AKTIF ATAU SESI TERAKHIR
+// ==========================================
+export async function GET(request) {
   try {
     let sesi = await prisma.sesiKasir.findFirst({
       where: { status: "BUKA" },
@@ -37,7 +61,7 @@ export async function GET() {
     }
 
     if (!sesi) {
-      return NextResponse.json({
+      return jsonResponse(request, {
         success: true,
         kasirBuka: false,
         sesi: null,
@@ -51,7 +75,7 @@ export async function GET() {
             Number(sesi.modalAwal) + Number(sesi.totalJual)
         );
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       kasirBuka,
       sesi: {
@@ -62,7 +86,8 @@ export async function GET() {
   } catch (error) {
     console.error("GET SESI KASIR ERROR:", error);
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal mengambil status kasir.",
@@ -72,14 +97,17 @@ export async function GET() {
   }
 }
 
-// POST: Membuka sesi kasir
+// ==========================================
+// POST: MEMBUKA SESI KASIR
+// ==========================================
 export async function POST(request) {
   try {
     const body = await request.json();
     const nominal = validasiNominal(body.modalAwal);
 
     if (nominal === null) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Modal awal tidak valid.",
@@ -111,7 +139,8 @@ export async function POST(request) {
       }
     );
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: true,
         message: "Kasir berhasil dibuka.",
@@ -123,7 +152,8 @@ export async function POST(request) {
     console.error("POST SESI KASIR ERROR:", error);
 
     if (error.message === "KASIR_SUDAH_BUKA") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Kasir masih dalam keadaan buka.",
@@ -133,7 +163,8 @@ export async function POST(request) {
     }
 
     if (error.code === "P2034") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message:
@@ -143,7 +174,8 @@ export async function POST(request) {
       );
     }
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal membuka kasir.",
@@ -153,14 +185,17 @@ export async function POST(request) {
   }
 }
 
-// PATCH: Menutup sesi kasir
+// ==========================================
+// PATCH: MENUTUP SESI KASIR
+// ==========================================
 export async function PATCH(request) {
   try {
     const body = await request.json();
     const nominal = validasiNominal(body.uangAkhir);
 
     if (nominal === null) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Uang akhir tidak valid.",
@@ -218,7 +253,7 @@ export async function PATCH(request) {
       }
     );
 
-    return NextResponse.json({
+    return jsonResponse(request, {
       success: true,
       message: "Kasir berhasil ditutup.",
       sesi: hasil,
@@ -227,7 +262,8 @@ export async function PATCH(request) {
     console.error("PATCH SESI KASIR ERROR:", error);
 
     if (error.message === "SESI_TIDAK_ADA") {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message: "Tidak ada sesi kasir yang aktif.",
@@ -240,7 +276,8 @@ export async function PATCH(request) {
       error.message === "SESI_SUDAH_DIPROSES" ||
       error.code === "P2034"
     ) {
-      return NextResponse.json(
+      return jsonResponse(
+        request,
         {
           success: false,
           message:
@@ -250,7 +287,8 @@ export async function PATCH(request) {
       );
     }
 
-    return NextResponse.json(
+    return jsonResponse(
+      request,
       {
         success: false,
         message: "Gagal menutup kasir.",
