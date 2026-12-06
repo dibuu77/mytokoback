@@ -244,138 +244,141 @@ export async function POST(request) {
     }
 
     const hasil = await prisma.$transaction(
-      async (tx) => {
-        const sesi = await ambilSesiKasirAktif(tx);
+  async (tx) => {
+    const sesi = await ambilSesiKasirAktif(tx);
 
-        // JALUR 1: CHECKOUT ITEM DRAFT
-        if (draftId) {
-          if (!Array.isArray(itemIds) || itemIds.length === 0) {
-            throw new Error("ITEM_DRAFT_BELUM_DIPILIH");
-          }
+    // JALUR 1: CHECKOUT ITEM DRAFT
+    if (draftId) {
+      if (!Array.isArray(itemIds) || itemIds.length === 0) {
+        throw new Error("ITEM_DRAFT_BELUM_DIPILIH");
+      }
 
-          if (
-            itemIds.some((id) => typeof id !== "string" || !id.trim()) ||
-            new Set(itemIds).size !== itemIds.length
-          ) {
-            throw new Error("ITEM_DRAFT_TIDAK_VALID");
-          }
+      if (
+        itemIds.some((id) => typeof id !== "string" || !id.trim()) ||
+        new Set(itemIds).size !== itemIds.length
+      ) {
+        throw new Error("ITEM_DRAFT_TIDAK_VALID");
+      }
 
-          const draft = await tx.draftPesanan.findUnique({
-            where: { id: draftId },
-            include: {
-              items: {
-                where: { id: { in: itemIds } },
-              },
-            },
-          });
-
-          if (!draft) throw new Error("DRAFT_TIDAK_DITEMUKAN");
-
-          if (draft.status !== "DRAFT") {
-            throw new Error("DRAFT_SUDAH_SELESAI");
-          }
-
-          if (!draft.namaPembeli?.trim()) {
-            throw new Error("NAMA_PEMBELI_KOSONG");
-          }
-
-          if (draft.items.length !== itemIds.length) {
-            throw new Error("ITEM_DRAFT_TIDAK_DITEMUKAN");
-          }
-
-          const pesanan = await simpanPenjualan(tx, {
-            namaPembeli: draft.namaPembeli,
-            items: draft.items,
-            uangDiterima,
-            sesi,
-            sumberTransaksi: "DRAFT",
-          });
-
-          // Hanya hapus item Draft yang dibayar
-          await tx.itemDraft.deleteMany({
-            where: {
-              draftId,
-              id: { in: itemIds },
-            },
-          });
-
-          const sisaItem = await tx.itemDraft.count({
-            where: { draftId },
-          });
-
-          if (sisaItem === 0) {
-            await tx.draftPesanan.updateMany({
-              where: {
-                id: draftId,
-                status: "DRAFT",
-              },
-              data: { status: "SELESAI" },
-            });
-          }
-
-          return pesanan;
-        }
-
-        // JALUR 2: TRANSAKSI LANGSUNG DARI DETAIL PRODUK
-        if (!produkId) {
-          throw new Error("DATA_TRANSAKSI_TIDAK_LENGKAP");
-        }
-
-        if (!Number.isSafeInteger(jumlah) || jumlah <= 0) {
-          throw new Error("JUMLAH_ITEM_TIDAK_VALID");
-        }
-
-        const produk = await tx.produk.findUnique({
-          where: { id: produkId },
-          include: {
-            varians: varianId
-              ? { where: { id: varianId } }
-              : false,
+      const draft = await tx.draftPesanan.findUnique({
+        where: { id: draftId },
+        include: {
+          items: {
+            where: { id: { in: itemIds } },
           },
+        },
+      });
+
+      if (!draft) throw new Error("DRAFT_TIDAK_DITEMUKAN");
+
+      if (draft.status !== "DRAFT") {
+        throw new Error("DRAFT_SUDAH_SELESAI");
+      }
+
+      if (!draft.namaPembeli?.trim()) {
+        throw new Error("NAMA_PEMBELI_KOSONG");
+      }
+
+      if (draft.items.length !== itemIds.length) {
+        throw new Error("ITEM_DRAFT_TIDAK_DITEMUKAN");
+      }
+
+      const pesanan = await simpanPenjualan(tx, {
+        namaPembeli: draft.namaPembeli,
+        items: draft.items,
+        uangDiterima,
+        sesi,
+        sumberTransaksi: "DRAFT",
+      });
+
+      await tx.itemDraft.deleteMany({
+        where: {
+          draftId,
+          id: { in: itemIds },
+        },
+      });
+
+      const sisaItem = await tx.itemDraft.count({
+        where: { draftId },
+      });
+
+      if (sisaItem === 0) {
+        await tx.draftPesanan.updateMany({
+          where: {
+            id: draftId,
+            status: "DRAFT",
+          },
+          data: { status: "SELESAI" },
         });
+      }
 
-        if (!produk || !produk.isAktif) {
-          throw new Error("PRODUK_TIDAK_DITEMUKAN");
-        }
+      return pesanan;
+    }
 
-        let item;
+    // JALUR 2: TRANSAKSI LANGSUNG
+    if (!produkId) {
+      throw new Error("DATA_TRANSAKSI_TIDAK_LENGKAP");
+    }
 
-        if (varianId) {
-          const varian = produk.varians?.[0];
+    if (!Number.isSafeInteger(jumlah) || jumlah <= 0) {
+      throw new Error("JUMLAH_ITEM_TIDAK_VALID");
+    }
 
-          if (!varian) {
-            throw new Error("VARIAN_TIDAK_DITEMUKAN");
-          }
-
-          item = {
-            produkId: produk.id,
-            varianId: varian.id,
-            namaProduk: produk.nama,
-            namaVarian: varian.nama,
-            harga: varian.harga,
-            jumlah,
-          };
-        } else {
-          item = {
-            produkId: produk.id,
-            varianId: null,
-            namaProduk: produk.nama,
-            namaVarian: null,
-            harga: produk.harga,
-            jumlah,
-          };
-        }
-
-        return simpanPenjualan(tx, {
-          namaPembeli: body.namaPembeli || "Pelanggan",
-          items: [item],
-          uangDiterima,
-          sesi,
-          sumberTransaksi: "LANGSUNG",
-        });
+    const produk = await tx.produk.findUnique({
+      where: { id: produkId },
+      include: {
+        varians: varianId
+          ? { where: { id: varianId } }
+          : false,
       },
-      { isolationLevel: "Serializable" }
-    );
+    });
+
+    if (!produk || !produk.isAktif) {
+      throw new Error("PRODUK_TIDAK_DITEMUKAN");
+    }
+
+    let item;
+
+    if (varianId) {
+      const varian = produk.varians?.[0];
+
+      if (!varian) {
+        throw new Error("VARIAN_TIDAK_DITEMUKAN");
+      }
+
+      item = {
+        produkId: produk.id,
+        varianId: varian.id,
+        namaProduk: produk.nama,
+        namaVarian: varian.nama,
+        harga: varian.harga,
+        jumlah,
+      };
+    } else {
+      item = {
+        produkId: produk.id,
+        varianId: null,
+        namaProduk: produk.nama,
+        namaVarian: null,
+        harga: produk.harga,
+        jumlah,
+      };
+    }
+
+    return simpanPenjualan(tx, {
+      namaPembeli: body.namaPembeli || "Pelanggan",
+      items: [item],
+      uangDiterima,
+      sesi,
+      sumberTransaksi: "LANGSUNG",
+    });
+  },
+  {
+    isolationLevel: "Serializable",
+    maxWait: 10000,
+    timeout: 20000,
+  }
+);
 
     return jsonResponse(
       request,
@@ -399,6 +402,16 @@ export async function POST(request) {
         { status: 409 }
       );
     }
+    if (error.code === "P2028") {
+  return jsonResponse(
+    request,
+    {
+      success: false,
+      message: "Database sedang sibuk. Silakan coba kembali.",
+    },
+    { status: 503 }
+  );
+}
 
     const errors = {
       DRAFT_TIDAK_DITEMUKAN: ["Draft tidak ditemukan.", 404],

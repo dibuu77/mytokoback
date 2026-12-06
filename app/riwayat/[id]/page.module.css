@@ -1,0 +1,316 @@
+
+.container {
+  width: min(100% - 40px, 1050px);
+  margin: 0 auto;
+  padding: 36px 0 60px;
+  color: #172033;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.backButton {
+  display: block;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 24px;
+  color: #475569;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.titleRow,
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.eyebrow {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.titleRow h1 {
+  margin: 8px 0 5px;
+  font-size: 28px;
+}
+
+.titleRow p,
+.sectionHeader p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.exportButton {
+  min-height: 43px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #15803d;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exportButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.summaryCard,
+.card {
+  padding: 22px;
+  border: 1px solid #e8edf3;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+}
+
+.summaryCard span,
+.infoGrid span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.summaryCard strong {
+  display: block;
+  margin: 10px 0 5px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.summaryCard small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.closed {
+  color: #64748b;
+}
+
+.positive {
+  color: #15803d;
+}
+
+.negative {
+  color: #dc2626;
+}
+
+.card {
+  margin-top: 20px;
+}
+
+.card h2 {
+  margin: 0 0 20px;
+  font-size: 17px;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.infoGrid div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.infoGrid strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sectionHeader {
+  margin-bottom: 20px;
+}
+
+.sectionHeader h2 {
+  margin: 0 0 6px;
+}
+
+.countBadge {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.transactionList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.transaction {
+  padding: 18px;
+  border: 1px solid #e8edf3;
+  border-radius: 12px;
+}
+
+.transactionHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.transactionHeader > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.transactionHeader > div strong {
+  font-size: 14px;
+}
+
+.transactionHeader > div span {
+  color: #475569;
+  font-size: 13px;
+}
+
+.transactionHeader small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.transactionHeader > strong {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.productList {
+  padding: 13px 0;
+  margin-top: 14px;
+  border-top: 1px solid #edf0f4;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.productRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+
+.productRow span {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.productRow strong {
+  white-space: nowrap;
+}
+
+.detailButton {
+  display: block;
+  margin: 13px 0 0 auto;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.empty {
+  padding: 35px 10px;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.errorCard {
+  max-width: 500px;
+  margin: 50px auto;
+  padding: 25px;
+  border: 1px solid #e8edf3;
+  border-radius: 15px;
+  text-align: center;
+}
+
+.errorCard p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.errorCard button {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #2563eb;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .container {
+    width: min(100% - 28px, 1050px);
+    padding-top: 25px;
+  }
+
+  .titleRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .titleRow h1 {
+    font-size: 24px;
+  }
+
+  .summaryGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .summaryCard,
+  .card {
+    padding: 17px;
+  }
+
+  .infoGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .transaction {
+    padding: 14px;
+  }
+
+  .transactionHeader {
+    flex-direction: column;
+  }
+
+  .productRow {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .sectionHeader {
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,218 @@
+
+.container {
+  width: min(100% - 32px, 950px);
+  margin: 0 auto;
+  padding: 36px 0 60px;
+  color: #172033;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.backButton {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 24px;
+  color: #475569;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.eyebrow {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.titleRow h1 {
+  margin: 8px 0 5px;
+  font-size: 28px;
+}
+
+.titleRow p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.successBadge {
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.card {
+  padding: 26px;
+  border: 1px solid #e8edf3;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+}
+
+.receiptHeader {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.receiptHeader div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.receiptHeader span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.receiptHeader strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.card h2 {
+  margin: 0 0 16px;
+  font-size: 17px;
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.tableWrap th {
+  padding: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tableWrap td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0f4;
+  white-space: nowrap;
+}
+
+.tableWrap td:first-child {
+  white-space: normal;
+  min-width: 150px;
+}
+
+.tableWrap td strong,
+.tableWrap td small {
+  display: block;
+}
+
+.tableWrap td small {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.paymentSummary {
+  width: min(100%, 360px);
+  margin: 24px 0 0 auto;
+}
+
+.paymentSummary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+
+.paymentSummary span {
+  color: #64748b;
+}
+
+.paymentSummary strong {
+  text-align: right;
+}
+
+.paymentSummary .change {
+  padding-top: 15px;
+  margin-top: 5px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.change strong {
+  color: #15803d;
+  font-size: 17px;
+}
+
+.printButton,
+.errorCard button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.errorCard {
+  max-width: 500px;
+  margin: 50px auto;
+  padding: 25px;
+  border: 1px solid #e8edf3;
+  border-radius: 15px;
+  text-align: center;
+}
+
+.errorCard p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding-top: 24px;
+  }
+
+  .card {
+    padding: 17px;
+  }
+
+  .receiptHeader {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .titleRow {
+    align-items: flex-start;
+  }
+
+  .titleRow h1 {
+    font-size: 24px;
+  }
+}
